@@ -13,3 +13,5 @@ Open **Sales** for product ranks, units sold, and revenue from delivered orders.
 Use the status filter in **Products** to find visible, hidden, sold-out, and trashed listings. Zero-stock products stay off the storefront until restocked. **Mark sold out** also hides a listing while preserving its stock. **Move to Trash** removes a listing and keeps its order history. Restored products start hidden, so you can review them before showing them again.
 
 Run `npm run build` and serve `dist/` from a static host. Proxy `/api/admin/*`, `/api/categories`, and `/api/product-photos/*` from that same host to the backend. The same-origin proxy supports the admin session cookie and photo previews. Keep `src/api.ts` aligned with the backend contract when changing those routes.
+
+For Vercel, set `BACKEND_URL` in the project’s Production environment to the backend’s public HTTPS origin. The `vercel.mjs` configuration generates these rewrites from that value. Redeploy after changing the variable. Set `ADMIN_URL` on the backend to this admin site’s production origin.
