@@ -1,16 +1,22 @@
-export const categories = ["Serveware", "Drinkware", "Puja", "Home & gifting"] as const;
-export type Category = typeof categories[number];
+export type CatalogCategory = { name: string; subcategories: string[] };
+export type ProductMedia = { kind: "image" | "video"; url: string };
 
 export type ProductInput = {
   name: string;
-  category: Category;
+  category: string;
+  subcategory?: string;
   description: string;
   price: number;
   stock: number;
   image: string;
+  media?: ProductMedia[];
+  displayPosition?: number | null;
   active: boolean;
 };
-export type Product = ProductInput & { id: string };
+export type Product = ProductInput & {
+  id: string; salesPoints?: number; deliveredRevenue?: number; soldOut?: boolean; archivedAt?: string;
+};
+export type InventoryAction = "hide" | "show" | "sellOut" | "clearSoldOut" | "trash" | "restore";
 
 export const orderStatuses = ["Placed", "Confirmed", "Shipped", "Delivered", "Cancelled"] as const;
 export type OrderStatus = typeof orderStatuses[number];
@@ -22,6 +28,8 @@ export const transitions: Record<OrderStatus, readonly OrderStatus[]> = {
   Cancelled: [],
 };
 
+export type DeliveryLocation = { latitude: number; longitude: number; accuracy: number };
+
 export type Customer = {
   name: string;
   phone: string;
@@ -29,6 +37,7 @@ export type Customer = {
   city: string;
   state: string;
   pin: string;
+  location?: DeliveryLocation;
 };
 
 export type Order = {
