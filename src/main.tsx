@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { api, json, money, transitions, type CatalogCategory, type InventoryAction, type Order, type OrderStatus, type Product, type ProductInput } from "./api";
 import { Categories, ProductCategories } from "./categories";
 import ProductMediaEditor, { type MediaDraft } from "./product-media";
+import ProductVariants, { variantDrafts, type VariantDraft } from "./product-variants";
 import Sales from "./sales";
 import FeaturedOrder from "./featured-order";
 import Inventory from "./inventory";
@@ -28,6 +29,7 @@ function Admin() {
   const [editor, setEditor] = useState<Product | "new">();
   const [reordering, setReordering] = useState(false);
   const [media, setMedia] = useState<MediaDraft[]>([]);
+  const [variants, setVariants] = useState<VariantDraft[]>([]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -107,6 +109,10 @@ function Admin() {
       bestseller: fields.has("bestseller"),
       stock: Number(fields.get("stock")), image: "", active: fields.has("active"),
       displayPosition: position ? Number(position) : null,
+      variants: variants.map(({ id, size, design, price, originalPrice: original, stock }) => ({
+        id, size: size.trim(), design: design.trim(), price: Number(price),
+        originalPrice: original ? Number(original) : null, stock: Number(stock),
+      })),
     };
     const id = editor && editor !== "new" ? editor.id : undefined;
     setPending(true);
@@ -121,7 +127,10 @@ function Admin() {
         upload.append("mediaFiles", item.file);
         return { kind: item.kind, upload: fileIndex++ };
       });
-      const data = { ...input, media: gallery, ...(editor && editor !== "new" ? { expectedStock: editor.stock } : {}) };
+      const data = { ...input, media: gallery, ...(editor && editor !== "new" ? {
+        expectedStock: editor.stock,
+        expectedVariants: (editor.variants ?? []).map(({ id: variantId, stock }) => ({ id: variantId, stock })),
+      } : {}) };
       const method = id ? "PUT" : "POST";
       let request = json(method, data);
       if (fileIndex > 0) {
@@ -132,7 +141,9 @@ function Admin() {
       const changedBestseller = input.bestseller === true || (editor && editor !== "new" && editor.bestseller === true);
       setEditor(undefined);
       await reload();
-      if (changedBestseller && saved.bestseller !== input.bestseller) {
+      if ((saved.variants?.length ?? 0) !== variants.length) {
+        setError("The backend did not confirm the variants. Update the backend and reopen the product.");
+      } else if (changedBestseller && saved.bestseller !== input.bestseller) {
         setError("Product saved, but the server did not confirm the bestseller setting. Reopen the product to check it.");
       } else {
         setNotice("Product saved.");
@@ -143,6 +154,7 @@ function Admin() {
   function editProduct(product?: Product) {
     const gallery = product?.media?.length ? product.media : product?.image ? [{ kind: "image" as const, url: product.image }] : [];
     setMedia(gallery.map((item, index) => ({ ...item, id: "saved-" + index })));
+    setVariants(variantDrafts(product?.variants));
     setEditor(product ?? "new");
   }
   async function saveOrder(ordered: Product[]) {
@@ -244,7 +256,9 @@ function Admin() {
                   {" · Accuracy ±" + Math.round(order.customer.location.accuracy) + " m"}
                 </p>}
               </div>
-                <div><strong>Items</strong><ul>{order.items.map((item) => <li key={item.productId}>{item.quantity} × {item.name} · {money(item.quantity * item.price)}</li>)}</ul></div></div>
+                <div><strong>Items</strong><ul>{order.items.map((item) => <li key={item.productId + ":" + (item.variantId ?? "")}>
+                  {item.quantity} × {item.name}{item.variantLabel ? " (" + item.variantLabel + ")" : ""} · {money(item.quantity * item.price)}
+                </li>)}</ul></div></div>
               {transitions[order.status].length > 0 && <div className="order-actions">{transitions[order.status].map((status) => <button key={status} className={status === "Cancelled" ? "secondary danger" : ""} disabled={pending} onClick={() => updateOrder(order.id, status)}>{status === "Cancelled" ? "Cancel order" : "Mark " + status.toLowerCase()}</button>)}</div>}
             </details>
           </article>)}
@@ -264,14 +278,15 @@ function Admin() {
             <div className="form-grid">
               <label>Name<input name="name" defaultValue={form.name} required maxLength={90}/></label>
               <ProductCategories catalog={catalogCategories} initialCategory={form.category} initialSubcategory={form.subcategory}/>
-              <label>Current price (₹)<input name="price" type="number" required min={1} max={10000000} defaultValue={form.price || undefined}/></label>
-              <label>Original price (₹)<input name="originalPrice" type="number" min={1} max={10000000} defaultValue={form.originalPrice ?? ""} aria-describedby="original-price-help"/>
+              <label>Current price (₹)<input name="price" type="number" required disabled={variants.length > 0} min={1} max={10000000} defaultValue={form.price || undefined}/></label>
+              <label>Original price (₹)<input name="originalPrice" type="number" disabled={variants.length > 0} min={1} max={10000000} defaultValue={form.originalPrice ?? ""} aria-describedby="original-price-help"/>
                 <span id="original-price-help" className="field-help">Optional. Enter a higher price to show it crossed out.</span></label>
-              <label>Stock<input name="stock" type="number" required min={0} max={1000000} defaultValue={form.stock}/></label>
+              <label>Stock<input name="stock" type="number" required disabled={variants.length > 0} min={0} max={1000000} defaultValue={form.stock}/></label>
               <label>Storefront position<input name="displayPosition" type="number" min={1} max={1000000} step={1} defaultValue={form.displayPosition ?? ""} aria-describedby="position-help"/>
                 <span id="position-help" className="field-help">Lower numbers show first in Featured. Leave blank for automatic order.</span></label>
               <label>Size<input name="size" maxLength={120} defaultValue={form.size ?? ""} placeholder="e.g. 46 cm W × 43 cm H"/></label>
               <label className="wide">Description<textarea name="description" required maxLength={1200} defaultValue={form.description}/></label>
+              <ProductVariants variants={variants} onChange={setVariants} disabled={pending}/>
               <ProductMediaEditor items={media} onChange={setMedia} disabled={pending}/>
             </div>
             <label className="checkbox"><input name="active" type="checkbox" defaultChecked={form.active}/> Show on storefront</label>

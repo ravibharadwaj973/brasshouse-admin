@@ -76,6 +76,10 @@ summary { cursor:pointer; }
 .photo-field details label { margin-top:8px; }
 .photo-field details button { margin-top:8px; }
 .field-help,.media-help { font-size:.9rem; font-weight:400; color:#725749; }
+.variant-editor,.variant-row { min-width:0; border:1px solid #ddcdbb; border-radius:6px; padding:12px; }
+.variant-editor legend,.variant-row legend { padding:0 5px; font-weight:700; }
+.variant-row { margin:12px 0; background:#faf6ee; }
+.variant-row button,.variant-editor > button { margin-top:10px; }
 .media-help { margin:10px 0; }
 .media-list { margin:0; padding:0; list-style:none; display:grid; gap:8px; }
 .media-list li { display:flex; gap:12px; flex-wrap:wrap; align-items:start; padding:10px; border:1px solid var(--line); border-radius:4px; }
