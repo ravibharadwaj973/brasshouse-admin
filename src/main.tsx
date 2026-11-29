@@ -97,10 +97,13 @@ function Admin() {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
     const position = fields.get("displayPosition");
+    const originalPrice = fields.get("originalPrice");
     const input: ProductInput = {
       name: String(fields.get("name")), category: String(fields.get("category")),
       subcategory: String(fields.get("subcategory") || ""),
-      description: String(fields.get("description")), price: Number(fields.get("price")),
+      description: String(fields.get("description")), size: String(fields.get("size") ?? "").trim(),
+      price: Number(fields.get("price")),
+      originalPrice: originalPrice ? Number(originalPrice) : null,
       stock: Number(fields.get("stock")), image: "", active: fields.has("active"),
       displayPosition: position ? Number(position) : null,
     };
@@ -255,10 +258,13 @@ function Admin() {
             <div className="form-grid">
               <label>Name<input name="name" defaultValue={form.name} required maxLength={90}/></label>
               <ProductCategories catalog={catalogCategories} initialCategory={form.category} initialSubcategory={form.subcategory}/>
-              <label>Price (₹)<input name="price" type="number" required min={1} max={10000000} defaultValue={form.price || undefined}/></label>
+              <label>Current price (₹)<input name="price" type="number" required min={1} max={10000000} defaultValue={form.price || undefined}/></label>
+              <label>Original price (₹)<input name="originalPrice" type="number" min={1} max={10000000} defaultValue={form.originalPrice ?? ""} aria-describedby="original-price-help"/>
+                <span id="original-price-help" className="field-help">Optional. Enter a higher price to show it crossed out.</span></label>
               <label>Stock<input name="stock" type="number" required min={0} max={1000000} defaultValue={form.stock}/></label>
               <label>Storefront position<input name="displayPosition" type="number" min={1} max={1000000} step={1} defaultValue={form.displayPosition ?? ""} aria-describedby="position-help"/>
                 <span id="position-help" className="field-help">Lower numbers show first in Featured. Leave blank for automatic order.</span></label>
+              <label>Size<input name="size" maxLength={120} defaultValue={form.size ?? ""} placeholder="e.g. 46 cm W × 43 cm H"/></label>
               <label className="wide">Description<textarea name="description" required maxLength={1200} defaultValue={form.description}/></label>
               <ProductMediaEditor items={media} onChange={setMedia} disabled={pending}/>
             </div>
