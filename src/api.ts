@@ -78,7 +78,11 @@ export function productImage(image: string) {
 }
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch("/api/" + path, { ...init, cache: "no-store" });
+  const headers = new Headers(init?.headers);
+  if (path.startsWith("admin/") && init?.method && !["GET", "HEAD"].includes(init.method.toUpperCase())) {
+    headers.set("X-Brasshouse-CSRF", "1");
+  }
+  const response = await fetch("/api/" + path, { ...init, headers, cache: "no-store" });
   const data = await response.json().catch(() => null);
   if (!response.ok) {
     const error = new Error(data?.error || "The service is unavailable. Please try again.");
