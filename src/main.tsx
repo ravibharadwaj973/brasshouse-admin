@@ -104,6 +104,7 @@ function Admin() {
       description: String(fields.get("description")), size: String(fields.get("size") ?? "").trim(),
       price: Number(fields.get("price")),
       originalPrice: originalPrice ? Number(originalPrice) : null,
+      bestseller: fields.has("bestseller"),
       stock: Number(fields.get("stock")), image: "", active: fields.has("active"),
       displayPosition: position ? Number(position) : null,
     };
@@ -269,6 +270,7 @@ function Admin() {
               <ProductMediaEditor items={media} onChange={setMedia} disabled={pending}/>
             </div>
             <label className="checkbox"><input name="active" type="checkbox" defaultChecked={form.active}/> Show on storefront</label>
+            <label className="checkbox"><input name="bestseller" type="checkbox" defaultChecked={form.bestseller ?? false}/> Feature in homepage Bestsellers</label>
             {editor !== "new" && editor.soldOut && <p className="field-help">Clear the sold-out status in Products to make this listing available again.</p>}
             <div className="order-actions"><button disabled={pending}>Save product</button><button type="button" className="secondary" disabled={pending} onClick={() => setEditor(undefined)}>Close</button></div>
           </form>}

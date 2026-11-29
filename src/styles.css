@@ -36,6 +36,7 @@ nav span { margin-left:4px; font-weight:400; }
 .order-top { justify-content:start; flex-wrap:wrap; }
 .order-top > strong { margin-left:auto; }
 .order-top p { color:#6f5548; font-size:.875rem; }
+.inventory-bestseller { display:block; color:#583628; font-weight:500; }
 .pill { border-radius:20px; padding:3px 10px; background:#eedbcc; color:#583628; font-size:.875rem; }
 details { padding-top:10px; margin-top:10px; border-top:1px solid var(--line); }
 summary { cursor:pointer; }

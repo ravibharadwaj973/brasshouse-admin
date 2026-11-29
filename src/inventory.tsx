@@ -42,7 +42,7 @@ export default function Inventory({ products, pending, editing, onEdit, onAction
         <tbody>{shown.map((product) => {
           const state = status(product);
           return <tr key={product.id}>
-            <th scope="row">{product.name}</th><td>{product.displayPosition ?? "Auto"}</td>
+            <th scope="row">{product.name}{product.bestseller && <small className="inventory-bestseller">Bestseller</small>}</th><td>{product.displayPosition ?? "Auto"}</td>
             <td>{[product.category, product.subcategory].filter(Boolean).join(" / ")}</td>
             <td>{money(product.price)}</td><td>{product.stock}</td><td><span className="pill">{state}</span></td>
             <td><div className="inventory-actions">
