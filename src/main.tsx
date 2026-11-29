@@ -128,10 +128,15 @@ function Admin() {
         upload.set("product", JSON.stringify(data));
         request = { method, headers: { "X-Brasshouse-Upload": "product-photo" }, body: upload };
       }
-      await api("admin/products" + (id ? "/" + id : ""), request);
+      const saved = await api<Product>("admin/products" + (id ? "/" + id : ""), request);
+      const changedBestseller = input.bestseller === true || (editor && editor !== "new" && editor.bestseller === true);
       setEditor(undefined);
-      setNotice("Product saved.");
       await reload();
+      if (changedBestseller && saved.bestseller !== input.bestseller) {
+        setError("Product saved, but the server did not confirm the bestseller setting. Reopen the product to check it.");
+      } else {
+        setNotice("Product saved.");
+      }
     } catch (issue) { report(issue); }
     finally { setPending(false); }
   }
