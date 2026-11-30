@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { api, json, money, transitions, type CatalogCategory, type InventoryAction, type Order, type OrderStatus, type Product, type ProductInput } from "./api";
 import { Categories, ProductCategories } from "./categories";
-import ProductMediaEditor, { type MediaDraft } from "./product-media";
+import ProductMediaEditor, { mediaLimit, type MediaDraft } from "./product-media";
 import ProductVariants, { variantDrafts, type VariantDraft } from "./product-variants";
 import Sales from "./sales";
 import FeaturedOrder from "./featured-order";
@@ -103,16 +103,14 @@ function Admin() {
     const input: ProductInput = {
       name: String(fields.get("name")), category: String(fields.get("category")),
       subcategory: String(fields.get("subcategory") || ""),
-      description: String(fields.get("description")), size: String(fields.get("size") ?? "").trim(),
+      description: String(fields.get("description")),
+      shortDescription: String(fields.get("shortDescription") ?? "").trim().replace(/\s+/g, " "),
+      size: String(fields.get("size") ?? "").trim(),
       price: Number(fields.get("price")),
       originalPrice: originalPrice ? Number(originalPrice) : null,
       bestseller: fields.has("bestseller"),
       stock: Number(fields.get("stock")), image: "", active: fields.has("active"),
       displayPosition: position ? Number(position) : null,
-      variants: variants.map(({ id, size, design, price, originalPrice: original, stock }) => ({
-        id, size: size.trim(), design: design.trim(), price: Number(price),
-        originalPrice: original ? Number(original) : null, stock: Number(stock),
-      })),
     };
     const id = editor && editor !== "new" ? editor.id : undefined;
     setPending(true);
@@ -122,12 +120,23 @@ function Admin() {
       if (!media.some(({ kind }) => kind === "image")) throw new Error("Add at least one photo for the product cover.");
       const upload = new FormData();
       let fileIndex = 0;
+      let bytes = 0;
+      function attach(file: File) {
+        bytes += file.size;
+        if (bytes > mediaLimit) throw new Error("Upload up to 40 MB per save across product media and variant photos.");
+        upload.append("mediaFiles", file);
+        return fileIndex++;
+      }
       const gallery = media.map((item) => {
         if ("url" in item) return { kind: item.kind, url: item.url };
-        upload.append("mediaFiles", item.file);
-        return { kind: item.kind, upload: fileIndex++ };
+        return { kind: item.kind, upload: attach(item.file) };
       });
-      const data = { ...input, media: gallery, ...(editor && editor !== "new" ? {
+      const options = variants.map(({ id, size, design, price, originalPrice: original, stock, photo }) => ({
+        id, size: size.trim(), design: design.trim(), price: Number(price),
+        originalPrice: original ? Number(original) : null, stock: Number(stock),
+        ...(photo === null ? { image: null } : photo && "file" in photo ? { image: { upload: attach(photo.file) } } : {}),
+      }));
+      const data = { ...input, media: gallery, variants: options, ...(editor && editor !== "new" ? {
         expectedStock: editor.stock,
         expectedVariants: (editor.variants ?? []).map(({ id: variantId, stock }) => ({ id: variantId, stock })),
       } : {}) };
@@ -143,6 +152,8 @@ function Admin() {
       await reload();
       if ((saved.variants?.length ?? 0) !== variants.length) {
         setError("The backend did not confirm the variants. Update the backend and reopen the product.");
+      } else if ((saved.shortDescription ?? "") !== input.shortDescription) {
+        setError("Product saved, but the backend did not confirm the short storefront description.");
       } else if (changedBestseller && saved.bestseller !== input.bestseller) {
         setError("Product saved, but the server did not confirm the bestseller setting. Reopen the product to check it.");
       } else {
@@ -285,7 +296,12 @@ function Admin() {
               <label>Storefront position<input name="displayPosition" type="number" min={1} max={1000000} step={1} defaultValue={form.displayPosition ?? ""} aria-describedby="position-help"/>
                 <span id="position-help" className="field-help">Lower numbers show first in Featured. Leave blank for automatic order.</span></label>
               <label>Size<input name="size" maxLength={120} defaultValue={form.size ?? ""} placeholder="e.g. 46 cm W × 43 cm H"/></label>
-              <label className="wide">Description<textarea name="description" required maxLength={1200} defaultValue={form.description}/></label>
+              <label className="wide">Short storefront description
+                <input name="shortDescription" maxLength={160} defaultValue={form.shortDescription ?? ""}
+                  placeholder="Two gold-rimmed whisky tumblers with Art Deco–inspired fan detailing." aria-describedby="short-description-help"/>
+                <span id="short-description-help" className="field-help">Shown on product cards. Use up to 160 characters.</span>
+              </label>
+              <label className="wide">Full description<textarea name="description" required maxLength={1200} defaultValue={form.description}/></label>
               <ProductVariants variants={variants} onChange={setVariants} disabled={pending}/>
               <ProductMediaEditor items={media} onChange={setMedia} disabled={pending}/>
             </div>

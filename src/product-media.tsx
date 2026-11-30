@@ -8,14 +8,15 @@ const videoLimit = 20 * 1024 * 1024;
 const maxItems = 8;
 const videoTypes = ["video/mp4", "video/webm"];
 
-function Preview({ item }: { item: MediaDraft }) {
+export function MediaPreview({ item }: { item: MediaDraft }) {
   const [preview, setPreview] = useState("");
+  const file = "file" in item ? item.file : undefined;
   useEffect(() => {
-    if (!("file" in item)) return;
-    const url = URL.createObjectURL(item.file);
+    if (!file) return;
+    const url = URL.createObjectURL(file);
     setPreview(url);
     return () => URL.revokeObjectURL(url);
-  }, [item]);
+  }, [file]);
   const src = "file" in item ? preview : item.url.startsWith("/images/") ? "" : productImage(item.url);
   if (!src) return null;
   return item.kind === "image" ? <img src={src} alt=""/> : <video src={src} controls playsInline preload="none" aria-label="Product video preview"/>;
@@ -115,7 +116,7 @@ export default function ProductMediaEditor({ items, onChange, disabled }: {
       <p className="visually-hidden" role="status">{announcement}</p>
       <ol className="media-list">{items.map((item, index) => <li key={item.id} {...reorder.row(index)}>
         <span {...reorder.grip(index)}>⠿</span>
-        <Preview item={item}/>
+        <MediaPreview item={item}/>
         <div>
           <strong>{index + 1}. {item.kind === "video" ? "Video" : item === cover ? "Cover photo" : "Photo"}</strong>
           <p className="photo-filename">{"file" in item ? item.file.name : "Saved image or video URL"}</p>

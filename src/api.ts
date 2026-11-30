@@ -4,6 +4,7 @@ export type ProductVariant = {
   id: string;
   size?: string;
   design?: string;
+  image?: string | null;
   price: number;
   originalPrice?: number | null;
   stock: number;
@@ -14,6 +15,7 @@ export type ProductInput = {
   category: string;
   subcategory?: string;
   description: string;
+  shortDescription?: string;
   size?: string;
   price: number;
   originalPrice?: number | null;
