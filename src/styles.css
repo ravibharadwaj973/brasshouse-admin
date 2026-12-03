@@ -60,6 +60,13 @@ summary { cursor:pointer; }
 .sales-totals > div { padding:14px 16px; }
 .sales-totals dt { color:#725749; }
 .sales-totals dd { margin:4px 0 0; font:1.85rem Georgia,serif; }
+.analytics-heading { flex-wrap:wrap; }
+.analytics-table { max-height:430px; overflow:auto; }
+.analytics-table th,.analytics-table td { white-space:nowrap; }
+.analytics-table thead { position:sticky; top:0; background:#f3e6d7; }
+.analytics-visitor-count { display:flex; align-items:center; gap:7px; }
+.analytics-bar { width:44px; height:5px; border-radius:6px; background:#ecddca; }
+.analytics-bar > span { display:block; height:100%; border-radius:inherit; background:#925c37; }
 .sales-title { display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; align-items:center; }
 .sales-title label { display:flex; align-items:center; gap:8px; }
 .sales-title select { width:auto; }

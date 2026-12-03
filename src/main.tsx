@@ -1,10 +1,11 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { api, json, money, transitions, type CatalogCategory, type InventoryAction, type Order, type OrderStatus, type Product, type ProductInput } from "./api";
 import { Categories, ProductCategories } from "./categories";
 import ProductMediaEditor, { mediaLimit, type MediaDraft } from "./product-media";
 import ProductVariants, { variantDrafts, type VariantDraft } from "./product-variants";
 import Sales from "./sales";
+import Analytics from "./analytics";
 import FeaturedOrder from "./featured-order";
 import Inventory from "./inventory";
 import "./styles.css";
@@ -25,7 +26,8 @@ function Admin() {
   const [products, setProducts] = useState<Product[]>([]);
   const [catalogCategories, setCatalogCategories] = useState<CatalogCategory[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
-  const [tab, setTab] = useState<"orders" | "products" | "categories" | "sales">("orders");
+  const [tab, setTab] = useState<"orders" | "products" | "categories" | "sales" | "analytics">("orders");
+  const [analyticsRefresh, setAnalyticsRefresh] = useState(0);
   const [editor, setEditor] = useState<Product | "new">();
   const [reordering, setReordering] = useState(false);
   const [media, setMedia] = useState<MediaDraft[]>([]);
@@ -34,7 +36,7 @@ function Admin() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  function report(issue: unknown) {
+  const report = useCallback((issue: unknown) => {
     const problem = issue as Error;
     if (problem.name === "Unauthorized") {
       setSession("out");
@@ -44,7 +46,7 @@ function Admin() {
       setReordering(false);
     }
     setError(problem.message);
-  }
+  }, []);
   async function reload(initial = false) {
     setPending(true);
     setError("");
@@ -248,11 +250,15 @@ function Admin() {
           {error && <p className="error" role="alert">{error}</p>}<button disabled={pending}>{pending ? "Signing in…" : "Sign in"}</button>
         </form></section>}
       {session === "in" && <>
-        <div className="title-row"><h1>Store management</h1><button className="secondary" disabled={pending || reordering} onClick={() => reload()}>Refresh</button></div>
+        <div className="title-row"><h1>Store management</h1><button className="secondary" disabled={pending || reordering} onClick={() => {
+          if (tab === "analytics") setAnalyticsRefresh((current) => current + 1);
+          else void reload();
+        }}>Refresh</button></div>
         <nav aria-label="Store management"><button aria-pressed={tab === "orders"} onClick={() => selectTab("orders")} disabled={pending}>Orders <span>{orders.length}</span></button>
           <button aria-pressed={tab === "products"} onClick={() => selectTab("products")} disabled={pending}>Products <span>{reorderableProducts.length}</span></button>
           <button aria-pressed={tab === "categories"} onClick={() => selectTab("categories")} disabled={pending}>Categories</button>
-          <button aria-pressed={tab === "sales"} onClick={() => selectTab("sales")} disabled={pending}>Sales</button></nav>
+          <button aria-pressed={tab === "sales"} onClick={() => selectTab("sales")} disabled={pending}>Sales</button>
+          <button aria-pressed={tab === "analytics"} onClick={() => selectTab("analytics")} disabled={pending}>Analytics</button></nav>
         {notice && <p className="message" role="status">{notice}</p>}
         {error && <p className="message error" role="alert">{error}</p>}
         {tab === "orders" && <section className="section">
@@ -314,6 +320,7 @@ function Admin() {
         </section>}
         {tab === "categories" && <Categories catalog={catalogCategories} pending={pending} onCreate={addCategory}/>}
         {tab === "sales" && <Sales products={products} deliveredOrders={orders.filter((order) => order.status === "Delivered").length}/>}
+        {tab === "analytics" && <Analytics refresh={analyticsRefresh} onUnauthorized={report}/>}
       </>}
     </main>
   </>;
