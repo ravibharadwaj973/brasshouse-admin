@@ -92,6 +92,7 @@ summary { cursor:pointer; }
 .media-list li { display:flex; gap:12px; flex-wrap:wrap; align-items:start; padding:10px; border:1px solid var(--line); border-radius:4px; }
 .media-list li > div { min-width:0; flex:1 1 180px; }
 .media-list img,.media-list video { width:96px; height:72px; object-fit:cover; background:#3a2521; border-radius:4px; }
+.media-list .photo-actions { align-items:end; }
 .media-list li[data-drop-target="true"] { border-color:var(--wine); background:#f3e3d4; }
 .drag-grip { display:grid; place-items:center; width:32px; height:32px; border:1px solid var(--line); border-radius:4px; color:var(--wine); font-size:1.3rem; user-select:none; touch-action:none; }
 .drag-grip[draggable="true"] { cursor:grab; }

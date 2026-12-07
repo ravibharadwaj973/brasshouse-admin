@@ -112,7 +112,8 @@ export default function ProductMediaEditor({ items, onChange, disabled }: {
       </div>
     </div>
     {items.length > 0 && <>
-      <p className="media-help">Drag by the handle or use the move buttons. The first photo is the cover.</p>
+      <h3>Storefront media order</h3>
+      <p className="media-help">The product page starts at position 1. Choose a position, drag by the handle, or use the move buttons. The first photo is the cover on product cards.</p>
       <p className="visually-hidden" role="status">{announcement}</p>
       <ol className="media-list">{items.map((item, index) => <li key={item.id} {...reorder.row(index)}>
         <span {...reorder.grip(index)}>⠿</span>
@@ -121,6 +122,12 @@ export default function ProductMediaEditor({ items, onChange, disabled }: {
           <strong>{index + 1}. {item.kind === "video" ? "Video" : item === cover ? "Cover photo" : "Photo"}</strong>
           <p className="photo-filename">{"file" in item ? item.file.name : "Saved image or video URL"}</p>
           <div className="photo-actions">
+            <label>Position
+              <select value={index + 1} disabled={items.length === 1} aria-label={"Position of media item " + (index + 1)}
+                onChange={(event) => move(index, Number(event.currentTarget.value) - 1)}>
+                {items.map(({ id }, position) => <option key={id} value={position + 1}>{position + 1}</option>)}
+              </select>
+            </label>
             <button className="secondary" type="button" disabled={index === 0} onClick={() => move(index, index - 1)} aria-label={"Move item " + (index + 1) + " earlier"}>Move earlier</button>
             <button className="secondary" type="button" disabled={index === items.length - 1} onClick={() => move(index, index + 1)} aria-label={"Move item " + (index + 1) + " later"}>Move later</button>
             <button className="secondary" type="button" onClick={() => onChange(items.filter(({ id }) => id !== item.id))} aria-label={"Remove item " + (index + 1)}>Remove</button>
