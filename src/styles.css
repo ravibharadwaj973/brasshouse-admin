@@ -26,6 +26,8 @@ label { display:grid; gap:4px; font-weight:650; }
 .login { max-width:440px; margin:7vh auto; padding:26px; }
 .login p { margin:10px 0 19px; }
 .login form { display:grid; gap:12px; }
+.password-form { display:grid; gap:12px; width:min(100%,440px); padding:18px; }
+.password-form button { justify-self:start; }
 .title-row,.order-top { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 nav { display:flex; flex-wrap:wrap; gap:8px; border-bottom:1px solid var(--line); margin-top:23px; }
 nav button { background:none; color:#57382b; border:0; border-bottom:3px solid transparent; border-radius:0; }

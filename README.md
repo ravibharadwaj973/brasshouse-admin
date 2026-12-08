@@ -4,7 +4,7 @@ React and Vite frontend for managing products, uploading photos, and handling ca
 
 Use Node.js 22.18 or later. From this repository, run `npm ci` and `npm run dev`, then open [localhost:3001](http://localhost:3001). The development proxy targets `http://127.0.0.1:4000` by default. Set `BACKEND_URL` in `.env.local` if the backend runs elsewhere.
 
-Sign in with the backend’s `ADMIN_PASSWORD`. Use **Categories** to add categories and subcategories, then assign them when creating or editing a listing under **Products**. The photo picker and drop area accept JPEG, PNG, or WebP files up to 8 MB. Saving the product uploads the photo to Cloudinary through the backend. If a customer shares a delivery pin, it appears under **Orders** in their delivery details.
+Sign in with the current admin password. Use **Security → Change password** to replace it and sign out all admin sessions. Use **Categories** to add categories and subcategories, then assign them when creating or editing a listing under **Products**. The photo picker and drop area accept JPEG, PNG, or WebP files up to 8 MB. Saving the product uploads the photo to Cloudinary through the backend. If a customer shares a delivery pin, it appears under **Orders** in their delivery details.
 
 In **Products**, use **Product media** to upload up to eight photos and videos. Drag gallery items by their handles to reorder them. The first photo is the cover. Photos can be up to 8 MB and MP4 or WebM videos up to 20 MB, with 40 MB of new files per save. Use **Reorder Featured** to drag products into order, then click **Save order**. You can also use the move buttons or set a product’s **Storefront position** individually. A position of 1 displays before 2, and listings with no number follow in catalog order.
 

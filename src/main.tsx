@@ -26,7 +26,7 @@ function Admin() {
   const [products, setProducts] = useState<Product[]>([]);
   const [catalogCategories, setCatalogCategories] = useState<CatalogCategory[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
-  const [tab, setTab] = useState<"orders" | "products" | "categories" | "sales" | "analytics">("orders");
+  const [tab, setTab] = useState<"orders" | "products" | "categories" | "sales" | "analytics" | "security">("orders");
   const [analyticsRefresh, setAnalyticsRefresh] = useState(0);
   const [editor, setEditor] = useState<Product | "new">();
   const [reordering, setReordering] = useState(false);
@@ -36,17 +36,22 @@ function Admin() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
+  const clearSession = useCallback(() => {
+    setSession("out");
+    setProducts([]);
+    setOrders([]);
+    setCatalogCategories([]);
+    setEditor(undefined);
+    setReordering(false);
+    setMedia([]);
+    setVariants([]);
+  }, []);
+
   const report = useCallback((issue: unknown) => {
     const problem = issue as Error;
-    if (problem.name === "Unauthorized") {
-      setSession("out");
-      setProducts([]);
-      setOrders([]);
-      setEditor(undefined);
-      setReordering(false);
-    }
+    if (problem.name === "Unauthorized") clearSession();
     setError(problem.message);
-  }, []);
+  }, [clearSession]);
   async function reload(initial = false) {
     setPending(true);
     setError("");
@@ -88,12 +93,30 @@ function Admin() {
     setError("");
     try {
       await api("admin/session", { method: "DELETE" });
-      setSession("out");
-      setOrders([]);
-      setProducts([]);
-      setEditor(undefined);
-      setReordering(false);
+      clearSession();
       setNotice("");
+    } catch (issue) { report(issue); }
+    finally { setPending(false); }
+  }
+  async function changePassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    const currentPassword = fields.get("currentPassword");
+    const newPassword = fields.get("newPassword");
+    setError("");
+    setNotice("");
+    if (newPassword !== fields.get("confirmPassword")) {
+      setError("The new passwords do not match.");
+      return;
+    }
+    setPending(true);
+    try {
+      await api("admin/password", json("PUT", { currentPassword, newPassword }));
+      form.reset();
+      clearSession();
+      setTab("orders");
+      setNotice("Password changed. Sign in with your new password.");
     } catch (issue) { report(issue); }
     finally { setPending(false); }
   }
@@ -246,6 +269,7 @@ function Admin() {
     <main>
       {session === "checking" && <p role="status">Checking your session…</p>}
       {session === "out" && <section className="login surface"><h1>Admin sign-in</h1><p>Access your products and cash-on-delivery orders.</p>
+        {notice && <p role="status">{notice}</p>}
         <form onSubmit={login}><label>Password<input name="password" type="password" autoComplete="current-password" required maxLength={300}/></label>
           {error && <p className="error" role="alert">{error}</p>}<button disabled={pending}>{pending ? "Signing in…" : "Sign in"}</button>
         </form></section>}
@@ -258,7 +282,8 @@ function Admin() {
           <button aria-pressed={tab === "products"} onClick={() => selectTab("products")} disabled={pending}>Products <span>{reorderableProducts.length}</span></button>
           <button aria-pressed={tab === "categories"} onClick={() => selectTab("categories")} disabled={pending}>Categories</button>
           <button aria-pressed={tab === "sales"} onClick={() => selectTab("sales")} disabled={pending}>Sales</button>
-          <button aria-pressed={tab === "analytics"} onClick={() => selectTab("analytics")} disabled={pending}>Analytics</button></nav>
+          <button aria-pressed={tab === "analytics"} onClick={() => selectTab("analytics")} disabled={pending}>Analytics</button>
+          <button aria-pressed={tab === "security"} onClick={() => selectTab("security")} disabled={pending}>Security</button></nav>
         {notice && <p className="message" role="status">{notice}</p>}
         {error && <p className="message error" role="alert">{error}</p>}
         {tab === "orders" && <section className="section">
@@ -321,6 +346,17 @@ function Admin() {
         {tab === "categories" && <Categories catalog={catalogCategories} pending={pending} onCreate={addCategory}/>}
         {tab === "sales" && <Sales products={products} deliveredOrders={orders.filter((order) => order.status === "Delivered").length}/>}
         {tab === "analytics" && <Analytics refresh={analyticsRefresh} onUnauthorized={report}/>}
+        {tab === "security" && <section className="section" aria-labelledby="password-title">
+          <h2 id="password-title">Change password</h2>
+          <form className="surface password-form" onSubmit={changePassword}>
+            <p className="field-help">Changing your password signs out every admin session.</p>
+            <label>Current password<input name="currentPassword" type="password" autoComplete="current-password" required maxLength={300} disabled={pending}/></label>
+            <label>New password<input name="newPassword" type="password" autoComplete="new-password" required minLength={15} maxLength={300} disabled={pending} aria-describedby="password-length"/></label>
+            <p id="password-length" className="field-help">Use 15 to 300 characters.</p>
+            <label>Confirm new password<input name="confirmPassword" type="password" autoComplete="new-password" required minLength={15} maxLength={300} disabled={pending}/></label>
+            <button disabled={pending}>{pending ? "Changing password…" : "Change password"}</button>
+          </form>
+        </section>}
       </>}
     </main>
   </>;
